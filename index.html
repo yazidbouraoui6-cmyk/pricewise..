@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PriceWise — Smart Pricing Calculator (DZD)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --surface2: #1c1c28;
+            --border: #2a2a3a;
+            --accent: #c8f135;
+            --accent2: #6b5fff;
+            --text: #f0f0f8;
+            --muted: #6b6b85;
+            --luxury: #f5c842;
+            --normal: #c8f135;
+            --danger: #ff5f5f;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 80px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: -200px; left: -200px;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(107,95,255,0.12) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -200px; right: -200px;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(200,241,53,0.07) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .container {
+            width: 100%;
+            max-width: 680px;
+            position: relative;
+            z-index: 1;
+        }
+        header {
+            margin-bottom: 48px;
+            text-align: center;
+        }
+        .logo-tag {
+            display: inline-block;
+            background: var(--accent);
+            color: #0a0a0f;
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 11px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 4px 12px;
+            border-radius: 2px;
+            margin-bottom: 16px;
+        }
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(2.2rem, 6vw, 3.2rem);
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -1px;
+        }
+        h1 span {
+            color: var(--accent);
+        }
+        .subtitle {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 10px;
+            letter-spacing: 0.5px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 16px;
+        }
+        .section-label {
+            font-family: 'Syne', sans-serif;
+            font-size: 11px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+        .field {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            font-size: 15px;
+            padding: 13px 16px;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            -webkit-appearance: none;
+        }
+        input:focus, select:focus {
+            border-color: var(--accent2);
+            box-shadow: 0 0 0 3px rgba(107,95,255,0.15);
+        }
+        input::placeholder {
+            color: var(--muted);
+        }
+        select option {
+            background: #13131a;
+        }
+        .currency-wrap {
+            position: relative;
+        }
+        .currency-wrap::before {
+            content: 'DZD';
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            font-size: 15px;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .currency-wrap input {
+            padding-left: 40px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        /* Category Toggle */
+        .category-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .cat-btn {
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--muted);
+            font-family: 'Syne', sans-serif;
+            font-weight: 600;
+            font-size: 13px;
+            padding: 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+        .cat-btn:hover {
+            border-color: var(--muted);
+            color: var(--text);
+        }
+        .cat-btn.active-normal {
+            border-color: var(--normal);
+            background: rgba(200,241,53,0.08);
+            color: var(--normal);
+            box-shadow: 0 0 20px rgba(200,241,53,0.1);
+        }
+        .cat-btn.active-luxury {
+            border-color: var(--luxury);
+            background: rgba(245,200,66,0.08);
+            color: var(--luxury);
+            box-shadow: 0 0 20px rgba(245,200,66,0.1);
+        }
+        .cat-icon {
+            font-size: 22px;
+            display: block;
+            margin-bottom: 6px;
+        }
+        /* Margin Slider */
+        .slider-wrap {
+            margin-top: 4px;
+        }
+        .slider-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .slider-val {
+            font-size: 22px;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        input[type="range"] {
+            width: 100%;
+            -webkit-appearance: none;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 3px solid var(--bg);
+            box-shadow: 0 0 10px rgba(200,241,53,0.4);
+            cursor: pointer;
+            transition: box-shadow 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            box-shadow: 0 0 18px rgba(200,241,53,0.6);
+        }
+        /* Calculate Button */
+        .calc-btn {
+            width: 100%;
+            background: var(--accent);
+            color: #0a0a0f;
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 15px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: none;
+            border-radius: 12px;
+            padding: 18px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+            margin-top: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        .calc-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.25) 50%, transparent 70%);
+            transform: translateX(-100%);
+            transition: transform 0.4s;
+        }
+        .calc-btn:hover::after {
+            transform: translateX(100%);
+        }
+        .calc-btn:hover {
+            box-shadow: 0 8px 30px rgba(200,241,53,0.35);
+            transform: translateY(-1px);
+        }
+        .calc-btn:active {
+            transform: translateY(0);
+        }
+        /* Result Panel */
+        #result-panel {
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent2), var(--accent));
+        }
+        .verdict-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .verdict-badge {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 6px 14px;
+            border-radius: 20px;
+        }
+        .verdict-badge.luxury {
+            background: rgba(245,200,66,0.15);
+            color: var(--luxury);
+            border: 1px solid rgba(245,200,66,0.3);
+        }
+        .verdict-badge.normal {
+            background: rgba(200,241,53,0.12);
+            color: var(--normal);
+            border: 1px solid rgba(200,241,53,0.3);
+        }
+        .price-display {
+            text-align: center;
+            padding: 28px 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+        .price-label {
+            font-size: 11px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+        .price-value {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(2.8rem, 8vw, 4.5rem);
+            font-weight: 800;
+            color: var(--accent);
+            letter-spacing: -2px;
+            line-height: 1;
+        }
+        .price-sub {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .stat-box {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+        .stat-val {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+        .stat-lbl {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .analysis-box {
+            background: var(--surface2);
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 3px solid var(--accent2);
+        }
+        .analysis-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent2);
+            margin-bottom: 10px;
+        }
+        .analysis-text {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+        .range-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 16px;
+            gap: 10px;
+        }
+        .range-box {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            text-align: center;
+        }
+        .range-box .r-lbl {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .range-box .r-val {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .range-box.low .r-val {
+            color: #6bbfff;
+        }
+        .range-box.high .r-val {
+            color: var(--luxury);
+        }
+        .range-box.opt .r-val {
+            color: var(--accent);
+        }
+        .error-msg {
+            background: rgba(255,95,95,0.1);
+            border: 1px solid rgba(255,95,95,0.3);
+            border-radius: 10px;
+            padding: 14px 18px;
+            color: var(--danger);
+            font-size: 13px;
+            display: none;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 500px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .card, .result-card {
+                padding: 22px 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-tag">PriceWise</div>
+            <h1>Find Your<br><span>Perfect Price</span></h1>
+            <p class="subtitle">Enter your product details → get the ideal selling price instantly</p>
+        </header>
+        <!-- Input Card -->
+        <div class="card">
+            <div class="section-label">01 — Product Info</div>
+            <div class="field">
+                <label>Product Name</label>
+                <input type="text" id="productName" placeholder="e.g. Wireless Headphones" />
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label>Production / Cost Price</label>
+                    <div class="currency-wrap">
+                        <input type="number" id="costPrice" placeholder="0.00" min="0" step="0.01" />
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Competitor / Market Price</label>
+                    <div class="currency-wrap">
+                        <input type="number" id="marketPrice" placeholder="0.00" min="0" step="0.01" />
+                    </div>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label>Units in Stock</label>
+                    <input type="number" id="stockQty" placeholder="e.g. 100" min="0" />
+                </div>
+                <div class="field">
+                    <label>Other Expenses (shipping, ads…)</label>
+                    <div class="currency-wrap">
+                        <input type="number" id="otherCosts" placeholder="0.00" min="0" step="0.01" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="section-label">02 — Product Category</div>
+            <div class="category-toggle">
+                <button class="cat-btn active-normal" id="btn-normal" onclick="setCategory('normal')">
+                    <span class="cat-icon">🛒</span>Normal / Everyday
+                </button>
+                <button class="cat-btn" id="btn-luxury" onclick="setCategory('luxury')">
+                    <span class="cat-icon">💎</span>Luxury / Premium
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="section-label">03 — Desired Profit Margin</div>
+            <div class="slider-wrap">
+                <div class="slider-row">
+                    <span style="font-size:13px;color:var(--muted)">Margin Target</span>
+                    <span class="slider-val" id="marginDisplay">30%</span>
+                </div>
+                <input type="range" id="marginSlider" min="5" max="80" value="30" oninput="updateMargin(this.value)" />
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px;">
+                    <span>5% min</span>
+                    <span>80% max</span>
+                </div>
+            </div>
+        </div>
+        <div class="error-msg" id="error-msg">⚠ Please fill in Product Name, Cost Price, and Market Price.</div>
+        <button class="calc-btn" onclick="calculate()">⚡ Calculate Perfect Price</button>
+        <!-- Result Panel -->
+        <div id="result-panel" style="margin-top:24px;">
+            <div class="result-card">
+                <div class="verdict-row">
+                    <div>
+                        <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;">Analysis for</div>
+                        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;" id="r-name">—</div>
+                    </div>
+                    <div id="r-badge" class="verdict-badge normal">Normal</div>
+                </div>
+                <div class="price-display">
+                    <div class="price-label">Recommended Selling Price</div>
+                    <div class="price-value" id="r-price">DZD0.00</div>
+                    <div class="price-sub" id="r-margin-note">—</div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-val" id="r-profit">DZD0</div>
+                        <div class="stat-lbl">Profit / Unit</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-val" id="r-total-profit">DZD0</div>
+                        <div class="stat-lbl">Total Profit</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-val" id="r-roi">0%</div>
+                        <div class="stat-lbl">ROI</div>
+                    </div>
+                </div>
+                <div class="range-info">
+                    <div class="range-box low">
+                        <div class="r-lbl">Min Price</div>
+                        <div class="r-val" id="r-min">—</div>
+                    </div>
+                    <div class="range-box opt">
+                        <div class="r-lbl">★ Optimal</div>
+                        <div class="r-val" id="r-opt">—</div>
+                    </div>
+                    <div class="range-box high">
+                        <div class="r-lbl">Max Price</div>
+                        <div class="r-val" id="r-max">—</div>
+                    </div>
+                </div>
+                <div class="analysis-box" style="margin-top:16px;">
+                    <div class="analysis-title">📊 AI Pricing Analysis</div>
+                    <div class="analysis-text" id="r-analysis">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let selectedCategory = 'normal';
+
+        function setCategory(cat) {
+            selectedCategory = cat;
+            document.getElementById('btn-normal').className = 'cat-btn' + (cat === 'normal' ? ' active-normal' : '');
+            document.getElementById('btn-luxury').className = 'cat-btn' + (cat === 'luxury' ? ' active-luxury' : '');
+        }
+
+        function updateMargin(val) {
+            document.getElementById('marginDisplay').textContent = val + '%';
+        }
+
+        function fmt(num) {
+            return 'DZD' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function fmtShort(num) {
+            if (num >= 1000000) return 'DZD' + (num/1000000).toFixed(1) + 'M';
+            if (num >= 1000) return 'DZD' + (num/1000).toFixed(1) + 'K';
+            return fmt(num);
+        }
+
+        function calculate() {
+            const name = document.getElementById('productName').value.trim();
+            const cost = parseFloat(document.getElementById('costPrice').value);
+            const market = parseFloat(document.getElementById('marketPrice').value);
+            const stock = parseInt(document.getElementById('stockQty').value) || 0;
+            const other = parseFloat(document.getElementById('otherCosts').value) || 0;
+            const margin = parseInt(document.getElementById('marginSlider').value);
+            const errEl = document.getElementById('error-msg');
+
+            if (!name || isNaN(cost) || cost <= 0 || isNaN(market) || market <= 0) {
+                errEl.style.display = 'block';
+                document.getElementById('result-panel').style.display = 'none';
+                return;
+            }
+
+            errEl.style.display = 'none';
+            const totalCost = cost + other;
+
+            // --- Core pricing logic ---
+            // Cost-plus price
+            const costPlusPrice = totalCost / (1 - margin / 100);
+            // Competitive anchor
+            const competitorAnchor = selectedCategory === 'luxury'
+                ? market * 1.25 // luxury: price above market
+                : market * 0.95; // normal: slightly under market
+            // Weighted optimal price
+            let optimalPrice;
+            if (selectedCategory === 'luxury') {
+                optimalPrice = costPlusPrice * 0.4 + competitorAnchor * 0.6;
+            } else {
+                optimalPrice = costPlusPrice * 0.6 + competitorAnchor * 0.4;
+            }
+            // Guardrails
+            const minPrice = totalCost * 1.05; // at least 5% above cost
+            optimalPrice = Math.max(optimalPrice, minPrice);
+            const minSell = totalCost * 1.08;
+            const maxSell = selectedCategory === 'luxury' ? market * 1.6 : market * 1.2;
+            const profitPerUnit = optimalPrice - totalCost;
+            const actualMargin = (profitPerUnit / optimalPrice) * 100;
+            const roi = (profitPerUnit / totalCost) * 100;
+            const totalProfit = profitPerUnit * (stock || 1);
+
+            // Analysis text
+            let analysis = '';
+            const diff = ((optimalPrice - market) / market) * 100;
+            if (selectedCategory === 'luxury') {
+                analysis = `For a luxury product, pricing above market is expected. Your optimal price is <strong style="color:var(--luxury)">${fmt(optimalPrice)}</strong>, which is ${Math.abs(diff.toFixed(1))}% ${diff >= 0 ? 'above' : 'below'} the market rate. Premium buyers associate higher prices with quality — this range signals exclusivity without being unreachable. Your actual margin is ${actualMargin.toFixed(1)}%, delivering ${fmt(profitPerUnit)} per unit.`;
+            } else {
+                if (diff < -5) {
+                    analysis = `Your product is competitively priced at <strong style="color:var(--normal)">${fmt(optimalPrice)}</strong>, sitting ${Math.abs(diff.toFixed(1))}% below market. This aggressive stance can capture volume — great for entry-level or commodity products. With ${stock > 0 ? stock + ' units' : 'your stock'}, you could generate <strong>${fmtShort(totalProfit)}</strong> in total profit.`;
+                } else if (diff <= 5) {
+                    analysis = `You're priced right at market level — ${fmt(optimalPrice)} is a <strong style="color:var(--normal)">strong equilibrium price</strong>. Customers won't question the value, and you stay competitive. Actual margin lands at ${actualMargin.toFixed(1)}% — healthy for a standard product. Focus on volume to maximize revenue.`;
+                } else {
+                    analysis = `At <strong style="color:var(--normal)">${fmt(optimalPrice)}</strong> you're positioned ${diff.toFixed(1)}% above market. This works if your product has a clear quality edge. If not, consider moving closer to the market rate to avoid losing customers to competitors. Your margin cushion of ${actualMargin.toFixed(1)}% gives room to negotiate or run promotions.`;
+                }
+            }
+            if (stock > 0) {
+                analysis += ` If you sell all ${stock.toLocaleString()} units, total profit is estimated at <strong>${fmtShort(totalProfit)}</strong>.`;
+            }
+
+            // Render
+            document.getElementById('r-name').textContent = name;
+            document.getElementById('r-price').textContent = fmt(optimalPrice);
+            document.getElementById('r-margin-note').textContent = `${actualMargin.toFixed(1)}% actual margin · ${roi.toFixed(1)}% ROI`;
+            document.getElementById('r-profit').textContent = fmt(profitPerUnit);
+            document.getElementById('r-total-profit').textContent = stock > 0 ? fmtShort(totalProfit) : '—';
+            document.getElementById('r-roi').textContent = roi.toFixed(1) + '%';
+            document.getElementById('r-min').textContent = fmt(minSell);
+            document.getElementById('r-opt').textContent = fmt(optimalPrice);
+            document.getElementById('r-max').textContent = fmt(maxSell);
+            document.getElementById('r-analysis').innerHTML = analysis;
+            const badge = document.getElementById('r-badge');
+            badge.textContent = selectedCategory === 'luxury' ? '💎 Luxury' : '🛒 Normal';
+            badge.className = 'verdict-badge ' + selectedCategory;
+            const panel = document.getElementById('result-panel');
+            panel.style.display = 'block';
+            panel.style.animation = 'none';
+            panel.offsetHeight; // reflow
+            panel.style.animation = '';
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+</html>
